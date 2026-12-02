@@ -192,9 +192,6 @@ export class DemandeService extends DemandeServiceBase {
     if (!contact?.dateNaissance || contact.dateNaissance > new Date()) {
       manquants.push("la date de naissance du bénéficiaire");
     }
-    if (!valeurApresMaj(data, "categorieDemandeur", current.categorieDemandeur)) {
-      manquants.push("la catégorie du demandeur");
-    }
     const nombrePersonnes = valeurApresMaj(data, "nombrePersonnes", current.nombrePersonnes);
     if (!nombrePersonnes || nombrePersonnes < 1) {
       manquants.push("le nombre de personnes dans le foyer");

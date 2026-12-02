@@ -277,6 +277,7 @@ input ContactWhereUniqueInput {
 
 input CreateDecisionInput {
   acteurId: String
+  categorieDemandeur: EnumDemandeCategorieDemandeur
   demandeId: Int!
   motivation: String
   type: EnumDecisionType!

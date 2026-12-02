@@ -5,6 +5,7 @@ import { DemandeService } from "../demande/demande.service";
 import { OrganizationSettingsService } from "../organizationSettings/organizationSettings.service";
 import { CreateDecisionInput } from "./dto/create-decision.input";
 import { EnumDecisionType } from "./models/enum-decision-type";
+import { EnumDemandeCategorieDemandeur } from "../demande/base/EnumDemandeCategorieDemandeur";
 import { generateDecisionPdf } from "./decision-pdf.helper";
 
 const DECISION_INCLUDE = { comite: true, acteur: true, aides: true, situationHistory: true };
@@ -28,6 +29,21 @@ export class DecisionService {
   ) {}
 
   async createDecision(input: CreateDecisionInput) {
+    // Une approbation fixe la categorie du demandeur : celle choisie dans la
+    // fenetre d'approbation, a defaut celle deja renseignee sur la demande.
+    let categorieApprobation: EnumDemandeCategorieDemandeur | null = null;
+    if (input.type === EnumDecisionType.Approbation) {
+      const demande = await this.prisma.demande.findUnique({
+        where: { id: input.demandeId },
+        select: { categorieDemandeur: true },
+      });
+      categorieApprobation =
+        input.categorieDemandeur ?? (demande?.categorieDemandeur as EnumDemandeCategorieDemandeur | null) ?? null;
+      if (!categorieApprobation) {
+        throw new BadRequestException("La catégorie du demandeur est obligatoire pour approuver la demande.");
+      }
+    }
+
     // Construit minuit UTC pour la date calendaire LOCALE du jour (et non
     // minuit local converti en UTC), pour que la colonne `@db.Date` stocke
     // bien le jour attendu quel que soit le fuseau horaire du serveur.
@@ -66,14 +82,19 @@ export class DecisionService {
       case EnumDecisionType.Approbation:
         await this.demandeService.updateDemande({
           where: { id: input.demandeId },
-          data: { status: "EnCours", decisionDate: new Date() },
+          data: { status: "EnCours", decisionDate: new Date(), categorieDemandeur: categorieApprobation },
         });
         await this.createSituationSnapshot(input.demandeId, decision.id, input.acteurId);
         break;
       case EnumDecisionType.Refus:
         await this.demandeService.updateDemande({
           where: { id: input.demandeId },
-          data: { status: "refusée", decisionDate: new Date() },
+          // Une demande rejetee n'a plus de categorie de demandeur.
+          data: {
+            status: "refusée",
+            decisionDate: new Date(),
+            categorieDemandeur: EnumDemandeCategorieDemandeur.Aucune,
+          },
         });
         break;
       case EnumDecisionType.Ajournement:

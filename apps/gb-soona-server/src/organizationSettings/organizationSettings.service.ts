@@ -10,6 +10,8 @@ export const DEFAULT_ORGANIZATION_SETTINGS = {
   email: "contact@soona.fr",
   telephone: "+33 7 70 79 52 56",
   exigerVisitesRealiseesComite: true,
+  seuilPauvreParJourParPersonne: 4,
+  seuilNecessiteuxParJourParPersonne: 7,
 };
 
 @Injectable()
