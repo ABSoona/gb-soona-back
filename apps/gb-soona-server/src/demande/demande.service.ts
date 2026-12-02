@@ -17,6 +17,11 @@ import { OrganizationSettingsService } from "src/organizationSettings/organizati
 
 const STATUT_EN_COMITE = "en_commision";
 
+// Code renvoye (extensions.originalError.code cote GraphQL) quand seule
+// l'absence de visite bloque le passage en comite : le front propose alors
+// de confirmer l'exception (exceptionVisiteComite) au lieu d'un refus sec.
+export const CODE_VISITE_REQUISE_COMITE = "VISITE_REQUISE_COMITE";
+
 // Valeur d'un champ apres application de `data` : la nouvelle valeur si le
 // champ est fourni dans la mise a jour (forme simple ou { set }), sinon la
 // valeur actuelle. Comme pour Prisma, `undefined` signifie "pas de
@@ -89,9 +94,16 @@ export class DemandeService extends DemandeServiceBase {
       include: { contact: true }, // important pour comparar contactId
     });
 
+    // exceptionVisiteComite n'est pas une colonne : on le retire avant Prisma.
+    const { exceptionVisiteComite, ...data } = args.data as Prisma.DemandeUpdateArgs["data"] & {
+      exceptionVisiteComite?: boolean | null;
+    };
+    args = { ...args, data };
+
+    let passageSansVisite = false;
     const nouveauStatut = valeurApresMaj(args.data, "status", current?.status);
     if (current && nouveauStatut === STATUT_EN_COMITE && current.status !== STATUT_EN_COMITE) {
-      await this.verifierPretPourComite(current, args.data);
+      passageSansVisite = await this.verifierPretPourComite(current, args.data, !!exceptionVisiteComite);
     }
 
     let fullSearch: string | undefined = undefined;
@@ -133,7 +145,18 @@ export class DemandeService extends DemandeServiceBase {
       
       await this.notificationService.notifyStatusChange(demande.id, current.status, demande.status);
     }
-  
+
+    if (passageSansVisite) {
+      await this.prisma.demandeActivity.create({
+        data: {
+          demandeId: demande.id,
+          titre: "Passage en comité sans visite",
+          typeField: "statusUpdate",
+          message: "Exception confirmée : la visite n'est pas requise pour cette demande.",
+        },
+      });
+    }
+
     if (demande.acteurId && demande.acteurId !== current?.acteurId) {
       const user = await this.prisma.user.findUnique({ where: { id: demande.acteurId } });
       if (user) {
@@ -150,12 +173,15 @@ export class DemandeService extends DemandeServiceBase {
   // modification, passage auto apres visite) : le dossier doit etre complet.
   // Les valeurs controlees sont celles APRES la mise a jour, pour qu'on
   // puisse completer la demande et changer le statut en un seul
-  // enregistrement.
+  // enregistrement. L'absence de visite n'est pas bloquante si l'exception
+  // est confirmee ; renvoie true quand le passage se fait sur exception.
   private async verifierPretPourComite(
     current: PrismaDemande,
     data: Prisma.DemandeUpdateArgs["data"],
-  ): Promise<void> {
+    exceptionVisite: boolean,
+  ): Promise<boolean> {
     const manquants: string[] = [];
+    let sansVisite = false;
 
     const contactId = (data.contact as any)?.connect?.id ?? current.contactId;
     const contact = await this.prisma.contact.findUnique({ where: { id: contactId } });
@@ -185,7 +211,7 @@ export class DemandeService extends DemandeServiceBase {
       const visitesActives = visites.filter((v) => v.status !== "Annulee");
       const visitesNonRealisees = visitesActives.filter((v) => v.status !== "Realisee").length;
       if (visitesActives.length === 0) {
-        manquants.push("au moins une visite (aucune visite créée pour cette demande)");
+        sansVisite = true;
       } else if (visitesNonRealisees > 0) {
         manquants.push(
           visitesNonRealisees > 1
@@ -195,11 +221,26 @@ export class DemandeService extends DemandeServiceBase {
       }
     }
 
+    // Tant que d'autres points manquent, l'absence de visite est listee avec
+    // eux (sauf exception deja confirmee) : la confirmation ne se propose que
+    // pour un dossier complet par ailleurs.
+    if (sansVisite && !exceptionVisite && manquants.length > 0) {
+      manquants.push("au moins une visite (aucune visite créée pour cette demande)");
+    }
     if (manquants.length > 0) {
       throw new common.BadRequestException(
         `La demande ne peut pas passer en comité. Merci de compléter : ${manquants.join(", ")}.`,
       );
     }
+    if (sansVisite && !exceptionVisite) {
+      throw new common.BadRequestException({
+        statusCode: 400,
+        error: "Bad Request",
+        code: CODE_VISITE_REQUISE_COMITE,
+        message: "Une visite est obligatoire pour passer en comité.",
+      });
+    }
+    return sansVisite;
   }
 
   async share(data: { demandeId: number, userId: string, subordoneId: string }): Promise<void> {

@@ -15,7 +15,7 @@ export class EnumDemandeCategorieDemandeurNullableFilter {
   @Field(() => EnumDemandeCategorieDemandeur, {
     nullable: true,
   })
-  equals?: "LourdementEndett" | "NCessiteux" | "Pauvre" | null;
+  equals?: "LourdementEndett" | "NCessiteux" | "Pauvre" | "Aucune" | null;
 
   @ApiProperty({
     required: false,
@@ -26,7 +26,7 @@ export class EnumDemandeCategorieDemandeurNullableFilter {
   @Field(() => [EnumDemandeCategorieDemandeur], {
     nullable: true,
   })
-  in?: Array<"LourdementEndett" | "NCessiteux" | "Pauvre"> | null;
+  in?: Array<"LourdementEndett" | "NCessiteux" | "Pauvre" | "Aucune"> | null;
 
   @ApiProperty({
     required: false,
@@ -37,5 +37,5 @@ export class EnumDemandeCategorieDemandeurNullableFilter {
   @Field(() => [EnumDemandeCategorieDemandeur], {
     nullable: true,
   })
-  notIn?: Array<"LourdementEndett" | "NCessiteux" | "Pauvre"> | null;
+  notIn?: Array<"LourdementEndett" | "NCessiteux" | "Pauvre" | "Aucune"> | null;
 }

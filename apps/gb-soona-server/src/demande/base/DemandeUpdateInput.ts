@@ -117,7 +117,7 @@ class DemandeUpdateInput {
   @Field(() => EnumDemandeCategorieDemandeur, {
     nullable: true,
   })
-  categorieDemandeur?: "LourdementEndett" | "NCessiteux" | "Pauvre" | null;
+  categorieDemandeur?: "LourdementEndett" | "NCessiteux" | "Pauvre" | "Aucune" | null;
 
   @ApiProperty({
     required: false,
@@ -414,6 +414,19 @@ class DemandeUpdateInput {
     nullable: true,
   })
   telegramComiteeAction?: boolean;
+
+  // Champ technique (pas une colonne) : confirme le passage en comite sans
+  // visite, a titre d'exception. Retire par DemandeService avant Prisma.
+  @ApiProperty({
+    required: false,
+    type: Boolean,
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Field(() => Boolean, {
+    nullable: true,
+  })
+  exceptionVisiteComite?: boolean;
 
   @ApiProperty({
     required: false,

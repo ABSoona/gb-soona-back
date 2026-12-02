@@ -450,6 +450,7 @@ enum EnumDemandeCategorieDemandeur {
   LourdementEndett
   NCessiteux
   Pauvre
+  Aucune
 }
 
 enum EnumAideStatus {
