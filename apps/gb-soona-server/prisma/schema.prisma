@@ -407,6 +407,12 @@ model OrganizationSettings {
   // Controle avant passage "En comite" : au moins une visite non annulee,
   // et toutes les visites non annulees realisees - voir DemandeService.
   exigerVisitesRealiseesComite Boolean @default(true)
+  // Seuils (reste a vivre en euros par jour et par personne) pour proposer
+  // une categorie de demandeur lors de l approbation en comite - voir
+  // le front (suggererCategorie) : < seuilPauvre => Pauvre,
+  // < seuilNecessiteux => Necessiteux, au-dessus avec dette => Lourdement endette.
+  seuilPauvreParJourParPersonne       Float @default(4)
+  seuilNecessiteuxParJourParPersonne  Float @default(7)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -450,6 +456,7 @@ enum EnumDemandeCategorieDemandeur {
   LourdementEndett
   NCessiteux
   Pauvre
+  Aucune
 }
 
 enum EnumAideStatus {

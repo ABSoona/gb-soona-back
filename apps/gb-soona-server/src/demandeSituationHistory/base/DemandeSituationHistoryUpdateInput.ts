@@ -240,7 +240,7 @@ class DemandeSituationHistoryUpdateInput {
   @Field(() => EnumDemandeCategorieDemandeur, {
     nullable: true,
   })
-  categorieDemandeur?: "LourdementEndett" | "NCessiteux" | "Pauvre" | null;
+  categorieDemandeur?: "LourdementEndett" | "NCessiteux" | "Pauvre" | "Aucune" | null;
 
   @ApiProperty({
     required: false,

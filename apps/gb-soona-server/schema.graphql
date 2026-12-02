@@ -277,6 +277,7 @@ input ContactWhereUniqueInput {
 
 input CreateDecisionInput {
   acteurId: String
+  categorieDemandeur: EnumDemandeCategorieDemandeur
   demandeId: Int!
   motivation: String
   type: EnumDecisionType!
@@ -768,6 +769,7 @@ input DemandeUpdateInput {
   derniereRelance: DateTime
   dettes: Float
   documents: DocumentUpdateManyWithoutDemandesInput
+  exceptionVisiteComite: Boolean
   facturesEnergie: Float
   fullSearch: String
   loyer: Float
@@ -1001,6 +1003,7 @@ enum EnumDecisionType {
 }
 
 enum EnumDemandeCategorieDemandeur {
+  Aucune
   LourdementEndett
   NCessiteux
   Pauvre
@@ -1351,7 +1354,6 @@ type User {
   adresseCodePostal: String
   adresseRue: String
   adresseVille: String
-  telephone: String
   createdAt: DateTime!
   demandeActivities(orderBy: [DemandeActivityOrderByInput!], skip: Float, take: Float, where: DemandeActivityWhereInput): [DemandeActivity!]!
   demandesActeurs(orderBy: [DemandeOrderByInput!], skip: Float, take: Float, where: DemandeWhereInput): [Demande!]!
@@ -1366,6 +1368,7 @@ type User {
   status: String
   subordonnes(orderBy: [UserOrderByInput!], skip: Float, take: Float, where: UserWhereInput): [User!]!
   superieur: User
+  telephone: String
   token: String
   updatedAt: DateTime!
   userNotificationPreferences(orderBy: [UserNotificationPreferenceOrderByInput!], skip: Float, take: Float, where: UserNotificationPreferenceWhereInput): [UserNotificationPreference!]!
@@ -1377,7 +1380,6 @@ input UserCreateInput {
   adresseCodePostal: String
   adresseRue: String
   adresseVille: String
-  telephone: String
   demandeActivities: DemandeActivityCreateNestedManyWithoutUsersInput
   demandesActeurs: DemandeCreateNestedManyWithoutUsersInput
   demandesEnPropriete: DemandeCreateNestedManyWithoutUsersInput
@@ -1391,6 +1393,7 @@ input UserCreateInput {
   status: String
   subordonnes: UserCreateNestedManyWithoutUsersInput
   superieur: UserWhereUniqueInput
+  telephone: String
   token: String
   userNotificationPreferences: UserNotificationPreferenceCreateNestedManyWithoutUsersInput
   username: String!
@@ -1475,7 +1478,6 @@ input UserOrderByInput {
   adresseCodePostal: SortOrder
   adresseRue: SortOrder
   adresseVille: SortOrder
-  telephone: SortOrder
   createdAt: SortOrder
   email: SortOrder
   firstName: SortOrder
@@ -1487,6 +1489,7 @@ input UserOrderByInput {
   roles: SortOrder
   status: SortOrder
   superieurId: SortOrder
+  telephone: SortOrder
   token: SortOrder
   updatedAt: SortOrder
   username: SortOrder
@@ -1496,7 +1499,6 @@ input UserUpdateInput {
   adresseCodePostal: String
   adresseRue: String
   adresseVille: String
-  telephone: String
   demandeActivities: DemandeActivityUpdateManyWithoutUsersInput
   demandesActeurs: DemandeUpdateManyWithoutUsersInput
   demandesEnPropriete: DemandeUpdateManyWithoutUsersInput
@@ -1510,6 +1512,7 @@ input UserUpdateInput {
   status: String
   subordonnes: UserUpdateManyWithoutUsersInput
   superieur: UserWhereUniqueInput
+  telephone: String
   token: String
   userNotificationPreferences: UserNotificationPreferenceUpdateManyWithoutUsersInput
   username: String
@@ -1526,7 +1529,6 @@ input UserWhereInput {
   adresseCodePostal: StringNullableFilter
   adresseRue: StringNullableFilter
   adresseVille: StringNullableFilter
-  telephone: StringNullableFilter
   demandeActivities: DemandeActivityListRelationFilter
   demandesActeurs: DemandeListRelationFilter
   demandesEnPropriete: DemandeListRelationFilter
@@ -1539,6 +1541,7 @@ input UserWhereInput {
   status: StringNullableFilter
   subordonnes: UserListRelationFilter
   superieur: UserWhereUniqueInput
+  telephone: StringNullableFilter
   token: StringNullableFilter
   userNotificationPreferences: UserNotificationPreferenceListRelationFilter
   username: StringFilter

@@ -15,6 +15,7 @@ export enum EnumDemandeCategorieDemandeur {
   LourdementEndett = "LourdementEndett",
   NCessiteux = "NCessiteux",
   Pauvre = "Pauvre",
+  Aucune = "Aucune",
 }
 
 registerEnumType(EnumDemandeCategorieDemandeur, {
