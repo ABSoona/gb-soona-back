@@ -295,11 +295,22 @@ export class DemandeService extends DemandeServiceBase {
    
   }
 
-   async updateDemandeWhenExpir(aideId:number){
-    const aide = await this.prisma.aide.findUnique({where: {id:aideId}})
-      const newDemandeStatus = aide?.reetudier ? 'en_commision':'clôturée'
-      aide?.demandeId && await this.prisma.demande.update({where:{id:aide?.demandeId},data:{status:newDemandeStatus}})
-  
-    }
+  // Appelée quand une aide vient d'expirer. Même règle que AidStatusCronService :
+  // on ne touche la demande que si TOUTES ses aides sont expirées, puis
+  // en_pre_commision si l'une d'elles est à réétudier, sinon clôturée.
+  async updateDemandeWhenExpir(aideId: number) {
+    const aide = await this.prisma.aide.findUnique({ where: { id: aideId } });
+    if (!aide?.demandeId) return;
+
+    const aides = await this.prisma.aide.findMany({ where: { demandeId: aide.demandeId } });
+    if (!aides.every((a) => a.status === "Expir")) return;
+
+    const newDemandeStatus = aides.some((a) => a.reetudier) ? "en_pre_commision" : "clôturée";
+    // Passe par updateDemande pour tracer le changement (historique, activité, notifications).
+    await this.updateDemande({
+      where: { id: aide.demandeId },
+      data: { status: newDemandeStatus },
+    });
+  }
  
 }
